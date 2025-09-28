@@ -1,11 +1,15 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { User, Game, Prop, Moment } from '@/types';
+import type { User, Game, Prop, Moment, Sport } from '@/types';
+import { authService, type AuthUser } from './auth';
 
 interface UserState {
-  user: User | null;
-  setUser: (user: User) => void;
+  user: AuthUser | null;
+  selectedSport: Sport | null;
+  setUser: (user: AuthUser) => void;
+  setSelectedSport: (sport: Sport) => void;
   updateCoins: (amount: number) => void;
+  logout: () => void;
 }
 
 interface GameState {
@@ -35,13 +39,19 @@ export const useUserStore = create<UserState>()(
   persist(
     (set) => ({
       user: null,
+      selectedSport: null,
       setUser: (user) => set({ user }),
+      setSelectedSport: (sport) => set({ selectedSport: sport }),
       updateCoins: (amount) =>
         set((state) => ({
           user: state.user
             ? { ...state.user, playCoins: state.user.playCoins + amount }
             : null,
         })),
+      logout: () => {
+        authService.logout();
+        set({ user: null, selectedSport: null });
+      },
     }),
     { name: 'nextplay-user' }
   )

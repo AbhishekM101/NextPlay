@@ -1,69 +1,136 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Trophy, Medal, Award } from "lucide-react";
+import { ArrowLeft, Trophy, Medal, Award, Crown, Star, Target, TrendingUp, Users, Zap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useUserStore } from "@/lib/store";
+import { userDb } from "@/lib/database";
+import { useEffect, useState } from "react";
 
 export default function Leaderboard() {
   const navigate = useNavigate();
   const { user } = useUserStore();
+  const [leaderboardData, setLeaderboardData] = useState<any[]>([]);
+  const [userRank, setUserRank] = useState<number>(0);
 
-  const leaderboardData = [
-    { rank: 1, name: 'PropMaster', coins: 2850, wins: 45, hitRate: 78 },
-    { rank: 2, name: 'SportsBetting', coins: 2340, wins: 38, hitRate: 72 },
-    { rank: 3, name: 'GamePredictor', coins: 1950, wins: 32, hitRate: 69 },
-    { rank: 4, name: user?.name || 'You', coins: user?.playCoins || 1000, wins: user?.stats.wins || 0, hitRate: (user?.stats.hitRate || 0) * 100 },
-    { rank: 5, name: 'CrystalBall', coins: 1650, wins: 28, hitRate: 65 },
-    { rank: 6, name: 'NextPlayPro', coins: 1420, wins: 24, hitRate: 62 },
-    { rank: 7, name: 'PredictionKing', coins: 1180, wins: 21, hitRate: 58 },
-    { rank: 8, name: 'SportsSeer', coins: 980, wins: 18, hitRate: 55 },
+  useEffect(() => {
+    // Get all users and create leaderboard
+    const allUsers = userDb.getAll();
+    const sortedByCoins = [...allUsers].sort((a, b) => b.playCoins - a.playCoins);
+    const sortedByWins = [...allUsers].sort((a, b) => b.stats.wins - a.stats.wins);
+    const sortedByHitRate = [...allUsers].sort((a, b) => b.stats.hitRate - a.stats.hitRate);
+
+    setLeaderboardData(sortedByCoins);
+    
+    if (user) {
+      const userIndex = sortedByCoins.findIndex(u => u.id === user.id);
+      setUserRank(userIndex + 1);
+    }
+  }, [user]);
+
+  const achievements = [
+    { id: 'first_win', name: 'First Win', description: 'Win your first prediction', icon: '🏆', unlocked: user?.stats.wins > 0 },
+    { id: 'win_streak', name: 'Win Streak', description: 'Win 5 predictions in a row', icon: '🔥', unlocked: false },
+    { id: 'high_roller', name: 'High Roller', description: 'Stake 100+ coins in a single prop', icon: '💎', unlocked: false },
+    { id: 'prop_creator', name: 'Prop Creator', description: 'Create 10 custom props', icon: '🎯', unlocked: user?.stats.createdProps >= 10 },
+    { id: 'social_butterfly', name: 'Social Butterfly', description: 'Join 50+ props', icon: '🦋', unlocked: user?.stats.joinedProps >= 50 },
+    { id: 'prediction_master', name: 'Prediction Master', description: 'Achieve 80%+ hit rate', icon: '🎯', unlocked: (user?.stats.hitRate || 0) >= 80 },
   ];
 
   const getRankIcon = (rank: number) => {
-    if (rank === 1) return <Trophy className="w-5 h-5 text-warning" />;
-    if (rank === 2) return <Medal className="w-5 h-5 text-gray-400" />;
-    if (rank === 3) return <Award className="w-5 h-5 text-yellow-600" />;
-    return <div className="w-5 h-5 flex items-center justify-center text-sm font-bold">{rank}</div>;
+    if (rank === 1) return <Crown className="w-6 h-6 text-warning" />;
+    if (rank === 2) return <Medal className="w-6 h-6 text-gray-400" />;
+    if (rank === 3) return <Award className="w-6 h-6 text-yellow-600" />;
+    return <div className="w-6 h-6 flex items-center justify-center text-sm font-bold text-muted-foreground">{rank}</div>;
+  };
+
+  const getRankBadge = (rank: number) => {
+    if (rank === 1) return <Badge className="bg-warning text-warning-foreground">#1</Badge>;
+    if (rank === 2) return <Badge variant="secondary">#2</Badge>;
+    if (rank === 3) return <Badge variant="outline">#3</Badge>;
+    return <Badge variant="outline">#{rank}</Badge>;
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="px-4 py-4 border-b border-border">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/20">
+      <div className="px-4 py-4 border-b border-border/50 backdrop-blur-sm bg-background/80 sticky top-0 z-10">
         <div className="flex items-center gap-3 mb-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => navigate('/')}
+            className="hover-lift"
+          >
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold">Leaderboard</h1>
-            <p className="text-sm text-muted-foreground">Top Predictors</p>
+            <h1 className="text-2xl font-bold text-gradient">Leaderboard</h1>
+            <p className="text-sm text-muted-foreground">Top Predictors & Achievements</p>
           </div>
         </div>
+
+        {/* User Rank Summary */}
+        {user && (
+          <Card className="p-4 bg-gradient-to-r from-primary/10 to-primary/5 border-primary/20">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-bold text-lg">{user.displayName}</div>
+                <div className="text-sm text-muted-foreground">Your current rank</div>
+              </div>
+              <div className="text-right">
+                <div className="text-2xl font-bold text-primary">#{userRank || 'N/A'}</div>
+                <div className="text-sm text-muted-foreground">of {leaderboardData.length}</div>
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
 
       <div className="px-4 py-6">
         <Tabs defaultValue="coins" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6">
-            <TabsTrigger value="coins">PlayCoins</TabsTrigger>
-            <TabsTrigger value="wins">Wins</TabsTrigger>
-            <TabsTrigger value="hit-rate">Hit Rate</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 mb-6 bg-card/50 backdrop-blur-sm">
+            <TabsTrigger value="coins" className="hover-lift">
+              <TrendingUp className="w-4 h-4 mr-2" />
+              PlayCoins
+            </TabsTrigger>
+            <TabsTrigger value="wins" className="hover-lift">
+              <Trophy className="w-4 h-4 mr-2" />
+              Wins
+            </TabsTrigger>
+            <TabsTrigger value="hit-rate" className="hover-lift">
+              <Target className="w-4 h-4 mr-2" />
+              Hit Rate
+            </TabsTrigger>
+            <TabsTrigger value="achievements" className="hover-lift">
+              <Star className="w-4 h-4 mr-2" />
+              Achievements
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="coins" className="space-y-3">
-            {leaderboardData.map((player) => (
-              <Card key={player.rank} className={`p-4 ${player.name === user?.name ? 'border-primary' : ''}`}>
+            {leaderboardData.map((player, index) => (
+              <Card 
+                key={player.id} 
+                className={`prop-card hover-lift ${player.id === user?.id ? 'border-primary bg-primary/5' : ''}`}
+              >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    {getRankIcon(player.rank)}
+                  <div className="flex items-center gap-4">
+                    {getRankIcon(index + 1)}
                     <div>
-                      <div className="font-medium">{player.name}</div>
+                      <div className="font-bold text-base flex items-center gap-2">
+                        {player.name}
+                        {player.id === user?.id && (
+                          <Badge variant="outline" className="text-xs">You</Badge>
+                        )}
+                      </div>
                       <div className="text-sm text-muted-foreground">
-                        {player.wins} wins • {player.hitRate}% hit rate
+                        {player.stats.wins} wins • {Math.round(player.stats.hitRate * 100)}% hit rate
                       </div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-lg">{player.coins.toLocaleString()}</div>
+                    <div className="font-bold text-xl coin-balance">{player.playCoins.toLocaleString()}</div>
                     <div className="text-xs text-muted-foreground">PlayCoins</div>
                   </div>
                 </div>
@@ -72,20 +139,28 @@ export default function Leaderboard() {
           </TabsContent>
 
           <TabsContent value="wins" className="space-y-3">
-            {[...leaderboardData].sort((a, b) => b.wins - a.wins).map((player, index) => (
-              <Card key={player.rank} className={`p-4 ${player.name === user?.name ? 'border-primary' : ''}`}>
+            {[...leaderboardData].sort((a, b) => b.stats.wins - a.stats.wins).map((player, index) => (
+              <Card 
+                key={player.id} 
+                className={`prop-card hover-lift ${player.id === user?.id ? 'border-primary bg-primary/5' : ''}`}
+              >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-4">
                     {getRankIcon(index + 1)}
                     <div>
-                      <div className="font-medium">{player.name}</div>
+                      <div className="font-bold text-base flex items-center gap-2">
+                        {player.name}
+                        {player.id === user?.id && (
+                          <Badge variant="outline" className="text-xs">You</Badge>
+                        )}
+                      </div>
                       <div className="text-sm text-muted-foreground">
-                        {player.coins.toLocaleString()} coins • {player.hitRate}% hit rate
+                        {player.playCoins.toLocaleString()} coins • {Math.round(player.stats.hitRate * 100)}% hit rate
                       </div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-lg text-success">{player.wins}</div>
+                    <div className="font-bold text-xl text-success">{player.stats.wins}</div>
                     <div className="text-xs text-muted-foreground">Wins</div>
                   </div>
                 </div>
@@ -94,25 +169,55 @@ export default function Leaderboard() {
           </TabsContent>
 
           <TabsContent value="hit-rate" className="space-y-3">
-            {[...leaderboardData].sort((a, b) => b.hitRate - a.hitRate).map((player, index) => (
-              <Card key={player.rank} className={`p-4 ${player.name === user?.name ? 'border-primary' : ''}`}>
+            {[...leaderboardData].sort((a, b) => b.stats.hitRate - a.stats.hitRate).map((player, index) => (
+              <Card 
+                key={player.id} 
+                className={`prop-card hover-lift ${player.id === user?.id ? 'border-primary bg-primary/5' : ''}`}
+              >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-4">
                     {getRankIcon(index + 1)}
                     <div>
-                      <div className="font-medium">{player.name}</div>
+                      <div className="font-bold text-base flex items-center gap-2">
+                        {player.name}
+                        {player.id === user?.id && (
+                          <Badge variant="outline" className="text-xs">You</Badge>
+                        )}
+                      </div>
                       <div className="text-sm text-muted-foreground">
-                        {player.coins.toLocaleString()} coins • {player.wins} wins
+                        {player.playCoins.toLocaleString()} coins • {player.stats.wins} wins
                       </div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-lg text-accent">{player.hitRate}%</div>
+                    <div className="font-bold text-xl text-primary">{Math.round(player.stats.hitRate * 100)}%</div>
                     <div className="text-xs text-muted-foreground">Hit Rate</div>
                   </div>
                 </div>
               </Card>
             ))}
+          </TabsContent>
+
+          <TabsContent value="achievements" className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              {achievements.map((achievement) => (
+                <Card 
+                  key={achievement.id} 
+                  className={`prop-card hover-lift ${achievement.unlocked ? 'border-success bg-success/5' : 'opacity-60'}`}
+                >
+                  <div className="text-center">
+                    <div className="text-3xl mb-2">{achievement.icon}</div>
+                    <div className="font-bold text-base mb-1">{achievement.name}</div>
+                    <div className="text-sm text-muted-foreground mb-2">{achievement.description}</div>
+                    {achievement.unlocked ? (
+                      <Badge className="bg-success text-success-foreground">Unlocked</Badge>
+                    ) : (
+                      <Badge variant="outline">Locked</Badge>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
           </TabsContent>
         </Tabs>
       </div>

@@ -26,6 +26,10 @@ export function CreatePropModal({ gameId, open, onOpenChange }: CreatePropModalP
   const [lockSeconds, setLockSeconds] = useState(30);
   const [sideA, setSideA] = useState('');
   const [sideB, setSideB] = useState('');
+  const [stakePerJoin, setStakePerJoin] = useState(10);
+  const [maxParticipants, setMaxParticipants] = useState(50);
+  const [autoLockOnSnap, setAutoLockOnSnap] = useState(true);
+  const [resolutionPlays, setResolutionPlays] = useState(1);
 
   const handleCreate = () => {
     if (!user || !descriptor.trim()) return;
@@ -49,7 +53,7 @@ export function CreatePropModal({ gameId, open, onOpenChange }: CreatePropModalP
       sides,
       lockAt: Date.now() + (lockSeconds * 1000),
       status: 'open' as const,
-      resolutionScope: { plays: 1 },
+      resolutionScope: { plays: resolutionPlays },
     };
 
     createProp(prop);
@@ -83,7 +87,7 @@ export function CreatePropModal({ gameId, open, onOpenChange }: CreatePropModalP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md mobile-modal">
         <DialogHeader>
           <DialogTitle>Create Prop</DialogTitle>
         </DialogHeader>
@@ -196,41 +200,94 @@ export function CreatePropModal({ gameId, open, onOpenChange }: CreatePropModalP
           </TabsContent>
         </Tabs>
 
-        <div>
-          <Label htmlFor="lockTime">Lock Time</Label>
-          <Select value={lockSeconds.toString()} onValueChange={(v) => setLockSeconds(parseInt(v))}>
-            <SelectTrigger className="mt-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="15">15 seconds</SelectItem>
-              <SelectItem value="30">30 seconds</SelectItem>
-              <SelectItem value="60">1 minute</SelectItem>
-              <SelectItem value="120">2 minutes</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="lockTime">Lock Time</Label>
+            <Select value={lockSeconds.toString()} onValueChange={(v) => setLockSeconds(parseInt(v))}>
+              <SelectTrigger className="mt-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="15">15 seconds</SelectItem>
+                <SelectItem value="30">30 seconds</SelectItem>
+                <SelectItem value="60">1 minute</SelectItem>
+                <SelectItem value="120">2 minutes</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="stakePerJoin">Stake per Join</Label>
+            <Input
+              id="stakePerJoin"
+              type="number"
+              value={stakePerJoin}
+              onChange={(e) => setStakePerJoin(parseInt(e.target.value) || 10)}
+              placeholder="10"
+              className="mt-1"
+              min="1"
+              max="1000"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="maxParticipants">Max Participants</Label>
+            <Input
+              id="maxParticipants"
+              type="number"
+              value={maxParticipants}
+              onChange={(e) => setMaxParticipants(parseInt(e.target.value) || 50)}
+              placeholder="50"
+              className="mt-1"
+              min="2"
+              max="200"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="resolutionPlays">Resolution Plays</Label>
+            <Input
+              id="resolutionPlays"
+              type="number"
+              value={resolutionPlays}
+              onChange={(e) => setResolutionPlays(parseInt(e.target.value) || 1)}
+              placeholder="1"
+              className="mt-1"
+              min="1"
+              max="5"
+            />
+          </div>
         </div>
 
         {/* Preview */}
-        <Card className="p-3 bg-secondary/50">
-          <div className="text-sm font-medium mb-1">Preview</div>
-          <div className="text-sm text-muted-foreground">
+        <Card className="p-4 bg-gradient-to-r from-secondary/50 to-secondary/30 rounded-xl">
+          <div className="text-base font-bold mb-2 text-gradient">Preview</div>
+          <div className="text-sm text-muted-foreground mb-2">
             {descriptor || 'Enter description'} 
             {marketType === 'HIGHER_LOWER' && threshold > 0 && ` (${threshold})`}
           </div>
-          <div className="text-xs text-muted-foreground mt-1">
-            Locks in {lockSeconds}s • 10 PlayCoins minimum
+          <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+            <div>⏱️ Locks in {lockSeconds}s</div>
+            <div>💰 {stakePerJoin} PlayCoins per join</div>
+            <div>👥 Max {maxParticipants} participants</div>
+            <div>🎯 Resolves after {resolutionPlays} play{resolutionPlays > 1 ? 's' : ''}</div>
           </div>
         </Card>
 
         <div className="flex gap-3">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1">
+          <Button 
+            variant="outline" 
+            onClick={() => onOpenChange(false)} 
+            className="flex-1 hover-lift"
+          >
             Cancel
           </Button>
           <Button 
             onClick={handleCreate} 
             disabled={!descriptor.trim()}
-            className="flex-1 gradient-primary"
+            className="flex-1 gradient-primary button-glow hover-lift"
           >
             Create Prop
           </Button>

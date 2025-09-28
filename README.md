@@ -1,73 +1,181 @@
-# Welcome to your Lovable project
+# NextPlay - Real-time Sports Predictions
 
-## Project info
+A modern, real-time sports prediction app built with React, TypeScript, and SQLite. Users can create and join live predictions during games, chat with other fans, and compete on leaderboards.
 
-**URL**: https://lovable.dev/projects/aafbec59-6308-422f-b3ac-35c5b8a85b95
+## 🚀 Features
 
-## How can I edit this code?
+### Core Features
+- **Real-time Predictions**: Create and join live props during games
+- **SQLite Database**: Local database for users, games, props, and transactions
+- **Authentication**: User registration and login system
+- **Live Updates**: WebSocket-powered real-time game events
+- **Mobile Optimized**: Responsive design with touch-friendly interactions
 
-There are several ways of editing your application.
+### Social Features
+- **Live Chat**: Real-time chat during games
+- **Quick Predictions**: One-tap predictions for common outcomes
+- **Watch Parties**: Group viewing experience with social features
+- **User Profiles**: Personal stats and achievements
 
-**Use Lovable**
+### Advanced Features
+- **Prop Creation**: Custom binary and over/under predictions
+- **Auto-lock System**: Props lock automatically based on time or game events
+- **Payout System**: Automatic winner determination and coin distribution
+- **Achievement System**: Unlock badges and track progress
+- **Leaderboards**: Rankings by coins, wins, and hit rate
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/aafbec59-6308-422f-b3ac-35c5b8a85b95) and start prompting.
+### Wallet System
+- **PlayCoins**: Virtual currency for predictions
+- **Daily Bonuses**: Claim daily rewards
+- **Transaction History**: Track all coin movements
+- **Faucet System**: Get coins when running low
 
-Changes made via Lovable will be committed automatically to this repo.
+## 🛠️ Tech Stack
 
-**Use your preferred IDE**
+- **Frontend**: React 18, TypeScript, Vite
+- **UI**: Tailwind CSS, shadcn/ui components
+- **Database**: SQLite with better-sqlite3
+- **State Management**: Zustand
+- **Real-time**: WebSocket simulation
+- **Routing**: React Router DOM
+- **Icons**: Lucide React
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## 📱 Mobile Features
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- **Touch Optimized**: 44px minimum touch targets
+- **Responsive Design**: Works on all screen sizes
+- **Mobile-First**: Optimized for mobile devices
+- **Landscape Support**: Works in both orientations
+- **Progressive Web App**: Installable on mobile devices
 
-Follow these steps:
+## 🎮 How to Play
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+1. **Sign Up**: Create an account with your username
+2. **Join Games**: Browse live games and join game rooms
+3. **Make Predictions**: Create custom props or use quick predictions
+4. **Chat**: Discuss the game with other fans
+5. **Win Coins**: Correct predictions earn you PlayCoins
+6. **Climb Leaderboards**: Compete with other players
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+## 🚀 Getting Started
 
-# Step 3: Install the necessary dependencies.
-npm i
+### Prerequisites
+- Node.js 18+ 
+- npm or yarn
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+### Installation
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd snap-stake-sync
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Start the development server:
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+4. Open your browser to `http://localhost:5173`
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Building for Production
 
-**Use GitHub Codespaces**
+```bash
+npm run build
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## 🎯 Game Flow
 
-## What technologies are used for this project?
+1. **Game Room**: Join a live game room
+2. **Live Tile**: See current game state (score, quarter, down, etc.)
+3. **Create Props**: Set up custom predictions with stakes and lock times
+4. **Join Props**: Stake coins on predictions you believe in
+5. **Auto-Resolution**: Props resolve automatically based on game events
+6. **Payouts**: Winners receive coins from the pool
 
-This project is built with:
+## 🏆 Achievement System
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- **First Win**: Win your first prediction
+- **Win Streak**: Win 5 predictions in a row
+- **High Roller**: Stake 100+ coins in a single prop
+- **Prop Creator**: Create 10 custom props
+- **Social Butterfly**: Join 50+ props
+- **Prediction Master**: Achieve 80%+ hit rate
 
-## How can I deploy this project?
+## 💰 PlayCoins Economy
 
-Simply open [Lovable](https://lovable.dev/projects/aafbec59-6308-422f-b3ac-35c5b8a85b95) and click on Share -> Publish.
+- **Starting Balance**: 1,000 PlayCoins
+- **Daily Bonus**: 100 PlayCoins per day
+- **Faucet**: 50 PlayCoins when balance < 10
+- **Winning**: Earn coins from successful predictions
+- **Staking**: Risk coins to potentially win more
 
-## Can I connect a custom domain to my Lovable project?
+## 🔧 Development
 
-Yes, you can!
+### Project Structure
+```
+src/
+├── components/     # Reusable UI components
+├── pages/         # Page components
+├── lib/           # Utilities and services
+├── types/         # TypeScript type definitions
+├── hooks/         # Custom React hooks
+└── main.tsx       # App entry point
+```
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+### Key Components
+- `AuthModal`: User authentication
+- `GameRoom`: Main game interface
+- `PropCard`: Individual prediction display
+- `Chat`: Real-time messaging
+- `QuickPredict`: One-tap predictions
+- `LiveTile`: Game state display
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### Database Schema
+- **Users**: User profiles and stats
+- **Games**: Game information and state
+- **Props**: Prediction details and participants
+- **Transactions**: Coin movements and history
+- **Moments**: Game events and highlights
+
+## 🎨 Design System
+
+- **Colors**: Blue/purple gradient theme
+- **Typography**: Modern, readable fonts
+- **Animations**: Smooth transitions and hover effects
+- **Icons**: Consistent Lucide icon set
+- **Responsive**: Mobile-first design approach
+
+## 🔮 Future Enhancements
+
+- **Real Sports Data**: Integrate with live sports APIs
+- **More Sports**: Support for NBA, MLB, NHL
+- **Tournaments**: Organized prediction competitions
+- **Social Features**: Friends, following, and sharing
+- **Advanced Stats**: Detailed analytics and insights
+- **Push Notifications**: Game alerts and prop updates
+
+## 📄 License
+
+This project is for educational and demonstration purposes. PlayCoins have no monetary value.
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
+
+## 📞 Support
+
+For questions or issues, please open a GitHub issue or contact the development team.
+
+---
+
+**NextPlay** - Where every play matters! 🏈⚡

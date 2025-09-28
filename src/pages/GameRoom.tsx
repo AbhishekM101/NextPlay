@@ -3,12 +3,16 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Plus, MessageCircle, Zap, UserCheck } from "lucide-react";
 import { LiveTile } from "@/components/LiveTile";
 import { PropCard } from "@/components/PropCard";
-import { CreatePropModal } from "@/components/CreatePropModal";
+import { EnhancedCreatePropModal } from "@/components/EnhancedCreatePropModal";
+import { Chat } from "@/components/Chat";
+import { QuickPredict } from "@/components/QuickPredict";
+import { PlayerRoster } from "@/components/PlayerRoster";
 import { useGameStore, usePropStore, useMomentStore, useUserStore } from "@/lib/store";
 import { wsService } from "@/lib/websocket";
+import { EnhancedPropResolver } from "@/lib/enhanced-resolution";
 import type { LiveEvent, Prop } from "@/types";
 
 export default function GameRoom() {
@@ -56,18 +60,18 @@ export default function GameRoom() {
         }
       });
 
-      // Resolve locked props based on the play
+      // Resolve locked props based on the play using enhanced resolution
       const lockedGameProps = getGameProps(gameId).filter(p => p.status === 'locked');
       lockedGameProps.forEach(prop => {
         setTimeout(() => {
-          const winningSide = resolveProp(prop, event);
-          if (winningSide) {
-            settleProp(prop.id, winningSide);
+          const resolution = EnhancedPropResolver.resolveProp(prop, [event]);
+          if (resolution.winningSideId) {
+            settleProp(prop.id, resolution.winningSideId);
             addMoment({
               kind: 'PROP_SETTLED',
               propId: prop.id,
               ts: Date.now(),
-              winningSideId: winningSide,
+              winningSideId: resolution.winningSideId,
             });
           }
         }, 2000); // Delay to show "locked" state
@@ -87,23 +91,10 @@ export default function GameRoom() {
     return unsubscribe;
   }, [gameId, updateGame, getGameProps, lockProp, settleProp, addMoment]);
 
+  // Legacy resolveProp function - now handled by EnhancedPropResolver
   const resolveProp = (prop: Prop, event: LiveEvent): string | null => {
-    if (prop.marketType === 'BINARY') {
-      // Binary props like Pass vs Run
-      if (prop.descriptor.toLowerCase().includes('pass') && prop.descriptor.toLowerCase().includes('run')) {
-        return event.play.type === 'pass' ? prop.sides.find(s => s.label.toLowerCase().includes('pass'))?.id || null
-             : event.play.type === 'run' ? prop.sides.find(s => s.label.toLowerCase().includes('run'))?.id || null
-             : null;
-      }
-    } else if (prop.marketType === 'HIGHER_LOWER' && prop.threshold !== undefined) {
-      // Higher/Lower props for yards
-      if (event.play.yardsGained !== undefined) {
-        return event.play.yardsGained >= prop.threshold 
-          ? prop.sides.find(s => s.id === 'OVER')?.id || null
-          : prop.sides.find(s => s.id === 'UNDER')?.id || null;
-      }
-    }
-    return null;
+    const resolution = EnhancedPropResolver.resolveProp(prop, [event]);
+    return resolution.winningSideId;
   };
 
   const createQuickProp = (type: 'pass_run' | 'yards_4_5' | 'first_down') => {
@@ -111,6 +102,7 @@ export default function GameRoom() {
 
     const baseProps = {
       gameId,
+      sport: game.sport,
       creatorId: user.id,
       lockAt: Date.now() + 30000, // 30 seconds
       resolutionScope: { plays: 1 },
@@ -121,31 +113,34 @@ export default function GameRoom() {
       return {
         ...baseProps,
         marketType: 'BINARY' as const,
+        betCategory: 'next_play_type' as const,
         descriptor: 'Next play: Pass or Run?',
         sides: [
-          { id: 'PASS', label: 'Pass', totalStake: 0, participants: [] },
-          { id: 'RUN', label: 'Run', totalStake: 0, participants: [] },
+          { id: 'PASS', label: 'Pass', totalStake: 0, participants: [], odds: 1.8 },
+          { id: 'RUN', label: 'Run', totalStake: 0, participants: [], odds: 2.2 },
         ],
       };
     } else if (type === 'yards_4_5') {
       return {
         ...baseProps,
         marketType: 'HIGHER_LOWER' as const,
+        betCategory: 'next_play_yards' as const,
         descriptor: 'Next play yards ≥ 4.5',
         threshold: 4.5,
         sides: [
-          { id: 'OVER', label: 'Over 4.5', totalStake: 0, participants: [] },
-          { id: 'UNDER', label: 'Under 4.5', totalStake: 0, participants: [] },
+          { id: 'OVER', label: 'Over 4.5', totalStake: 0, participants: [], odds: 1.9 },
+          { id: 'UNDER', label: 'Under 4.5', totalStake: 0, participants: [], odds: 1.9 },
         ],
       };
     } else if (type === 'first_down') {
       return {
         ...baseProps,
         marketType: 'BINARY' as const,
+        betCategory: 'first_down' as const,
         descriptor: 'Next play: First down?',
         sides: [
-          { id: 'YES', label: 'Yes', totalStake: 0, participants: [] },
-          { id: 'NO', label: 'No', totalStake: 0, participants: [] },
+          { id: 'YES', label: 'Yes', totalStake: 0, participants: [], odds: 2.5 },
+          { id: 'NO', label: 'No', totalStake: 0, participants: [], odds: 1.5 },
         ],
       };
     }
@@ -173,7 +168,7 @@ export default function GameRoom() {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold">{game.away} @ {game.home}</h1>
+            <h1 className="text-xl font-bold">{game.awayTeam} @ {game.homeTeam}</h1>
             <p className="text-sm text-muted-foreground">{game.league} Game Room</p>
           </div>
         </div>
@@ -184,10 +179,22 @@ export default function GameRoom() {
       {/* Content */}
       <div className="px-4 py-6">
         <Tabs defaultValue="next-play" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6">
-            <TabsTrigger value="next-play">Next Play</TabsTrigger>
-            <TabsTrigger value="moments">Moments</TabsTrigger>
-            <TabsTrigger value="chat">Watch Party</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 mb-6 bg-card/50 backdrop-blur-sm">
+            <TabsTrigger value="next-play" className="hover-lift">
+              Next Play
+            </TabsTrigger>
+            <TabsTrigger value="roster" className="hover-lift">
+              <UserCheck className="w-4 h-4 mr-2" />
+              Roster
+            </TabsTrigger>
+            <TabsTrigger value="moments" className="hover-lift">
+              <Zap className="w-4 h-4 mr-2" />
+              Moments
+            </TabsTrigger>
+            <TabsTrigger value="chat" className="hover-lift">
+              <MessageCircle className="w-4 h-4 mr-2" />
+              Watch Party
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="next-play" className="space-y-6">
@@ -271,24 +278,47 @@ export default function GameRoom() {
             )}
           </TabsContent>
 
+          <TabsContent value="roster">
+            <PlayerRoster 
+              gameId={gameId || ''} 
+              homeTeam={game.homeTeam} 
+              awayTeam={game.awayTeam} 
+            />
+          </TabsContent>
+
           <TabsContent value="moments">
-            <Card className="p-6 text-center">
-              <div className="text-muted-foreground">Moment feed coming soon</div>
-            </Card>
+            <div className="space-y-4">
+              <QuickPredict gameId={gameId || ''} />
+              <Card className="p-6 text-center">
+                <div className="text-muted-foreground">Moment feed coming soon</div>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="chat">
-            <Card className="p-6 text-center">
-              <div className="text-muted-foreground">Watch party chat coming soon</div>
-            </Card>
+            <div className="space-y-4">
+              <Chat gameId={gameId || ''} />
+              <QuickPredict gameId={gameId || ''} />
+            </div>
           </TabsContent>
         </Tabs>
       </div>
 
-      <CreatePropModal
+      <EnhancedCreatePropModal
         gameId={gameId || ''}
+        homeTeam={game.homeTeam}
+        awayTeam={game.awayTeam}
+        sport={game.sport}
         open={showCreateModal}
         onOpenChange={setShowCreateModal}
+        onCreateProp={(prop) => {
+          usePropStore.getState().createProp(prop);
+          addMoment({
+            kind: 'PROP_CREATED',
+            propId: `prop_${Date.now()}`,
+            ts: Date.now(),
+          });
+        }}
       />
     </div>
   );

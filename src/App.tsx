@@ -9,41 +9,89 @@ import Wallet from "./pages/Wallet";
 import Leaderboard from "./pages/Leaderboard";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { wsService } from "./lib/websocket";
 import { useUserStore } from "./lib/store";
+import { authService } from "./lib/auth";
+import { AuthModal } from "./components/AuthModal";
+import { LoadingScreen } from "./components/LoadingScreen";
+import { SportSelection } from "./components/SportSelection";
 
 const queryClient = new QueryClient();
 
 const App = () => {
-  const { user, setUser } = useUserStore();
+  const { user, selectedSport, setUser, setSelectedSport } = useUserStore();
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Initialize demo user if none exists
-    if (!user) {
-      setUser({
-        id: 'demo_user',
-        name: 'Sports Fan',
-        playCoins: 1000,
-        favoriteTeams: ['49ers', 'Cowboys'],
-        stats: {
-          createdProps: 0,
-          joinedProps: 0,
-          wins: 0,
-          losses: 0,
-          roi: 0,
-          hitRate: 0,
-        },
-      });
-    }
+    // Initialize auth service
+    authService.init();
+    
+    // Subscribe to auth state changes
+    const unsubscribe = authService.subscribe((authUser) => {
+      setUser(authUser);
+      setIsLoading(false);
+      if (!authUser) {
+        setShowAuthModal(true);
+      } else {
+        setShowAuthModal(false);
+      }
+    });
 
     // Connect to WebSocket for live events
     wsService.connect();
 
     return () => {
+      unsubscribe();
       wsService.disconnect();
     };
-  }, [user, setUser]);
+  }, [setUser]);
+
+  // Force loading to false after a timeout to prevent infinite loading
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setIsLoading(false);
+    }, 3000); // 3 second timeout
+
+    return () => clearTimeout(timeout);
+  }, []);
+
+  // Show loading screen while checking authentication
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
+
+  // Show auth modal if not logged in
+  if (!user) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+            <AuthModal 
+              open={true} 
+              onOpenChange={() => {}} 
+            />
+          </div>
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+  }
+
+  // Show sport selection if user is logged in but no sport selected
+  if (user && !selectedSport) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <SportSelection onSportSelect={setSelectedSport} />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
